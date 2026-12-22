@@ -43,7 +43,7 @@ body{background:#0e141b}
 
 /* Final layout cleanup */
 .wrap{max-width:1080px;padding-top:22px}.grid{grid-template-columns:minmax(0,1fr) 292px;gap:16px}.boardbox{padding:14px}.panel{padding:14px}.aside{gap:11px}.board{max-width:680px;margin-inline:auto}.boardtitle{gap:10px}.state{font-size:11px;text-align:right}.player{margin:7px 0}.btn{min-height:40px}.hint{line-height:1.6}.moves{height:150px}@media(max-width:850px){.grid{grid-template-columns:1fr}.aside{grid-template-columns:repeat(2,minmax(0,1fr))}.board{max-width:min(100%,680px)}}@media(max-width:560px){.wrap{padding:12px 8px 24px}.top{margin-bottom:14px}.connection{font-size:10px;padding:7px 9px}.boardbox{padding:8px}.aside{grid-template-columns:1fr}.player{padding:7px 9px}.clock{font-size:15px}.sq.take:after{border-width:2px}.sq.sel{box-shadow:inset 0 0 0 3px #f0c95e}.match-card,.result-card{padding:22px}}
-.board.fallback-flipped{transform:rotate(180deg)}.board.fallback-flipped .sq{transform:rotate(180deg)}</style></head><body><main class="wrap"><header class="top"><div class="brand"><div class="mark">♞</div><div><b>TF CHESS</b><small>PLAY. THINK. WIN.</small></div></div><div class="connection" id="connection">● Offline · Bereit</div></header>
+.board.fallback-flipped{transform:rotate(180deg)}.board.fallback-flipped .sq{transform:rotate(180deg)}.sq.fallback-selected{outline:4px solid #f0c95e;outline-offset:-4px;z-index:3}.btn,.sq,select,input{pointer-events:auto;touch-action:manipulation}</style></head><body><main class="wrap"><header class="top"><div class="brand"><div class="mark">♞</div><div><b>TF CHESS</b><small>PLAY. THINK. WIN.</small></div></div><div class="connection" id="connection">● Offline · Bereit</div></header>
 <div class="grid"><section class="boardbox"><div class="boardtitle"><h1>Schachpartie</h1><span class="state" id="status">Bereit zum Spielen</span></div>
 <div class="player" id="blackPlayer"><div class="avatar">♚</div><div><span class="pname" id="blackName">Schwarz</span><small class="pdesc" id="blackDesc">Gegner</small></div><div class="clock" id="blackClock">10:00</div></div><div class="board" id="board" aria-label="Schachbrett"><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♜</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♞</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♝</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♛</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♚</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♝</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♞</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♜</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece b">♟</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w"></span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♙</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♖</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♘</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♗</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♕</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♔</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♗</span></button><button class="sq d" type="button" aria-label="Schachfeld"><span class="piece w">♘</span></button><button class="sq l" type="button" aria-label="Schachfeld"><span class="piece w">♖</span></button></div>
 <div class="player" id="whitePlayer"><div class="avatar">♔</div><div><span class="pname" id="whiteName">Weiß</span><small class="pdesc" id="whiteDesc">Du · nicht verbunden</small></div><div class="clock" id="whiteClock">10:00</div></div><div class="foot"><span id="turn">Weiß am Zug</span><span id="side">Deine Seite: Weiß</span></div></section>
@@ -56,27 +56,64 @@ body{background:#0e141b}
 <script>
 window.__TF_CHESS_READY = false;
 (function(){
-  const showError = function(message){
-    const e=document.getElementById("startupError");
-    if(e){e.style.display="block";e.textContent=message;}
-  };
-  window.addEventListener("error",function(ev){
-    showError("TF CHESS konnte nicht vollständig starten: "+(ev.message||"JavaScript-Fehler. Bitte Seite neu laden."));
+  const $ = id => document.getElementById(id);
+  const banner = $("startupError");
+  function report(message){
+    if(!banner) return;
+    banner.style.display="block";
+    banner.textContent=message;
+  }
+  window.addEventListener("error", function(ev){
+    report("TF CHESS-Startfehler: "+(ev.message||"Unbekannter JavaScript-Fehler"));
   });
-  window.addEventListener("unhandledrejection",function(ev){
-    showError("TF CHESS konnte eine benötigte Komponente nicht laden: "+(ev.reason?.message||"Netzwerk- oder Ladefehler."));
+  window.addEventListener("unhandledrejection", function(ev){
+    const reason=ev.reason;
+    report("TF CHESS-Ladefehler: "+(reason && reason.message ? reason.message : String(reason||"Unbekannte Ursache")));
+  });
+  // While the chess engine is starting, keep every visible control responsive.
+  // The full app replaces these fallback responses as soon as its module initializes.
+  document.addEventListener("click", function(ev){
+    if(window.__TF_CHESS_READY) return;
+    const button=ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if(!button) return;
+    if(button.id==="flip"){
+      $("board").classList.toggle("fallback-flipped");
+      report("Brett gedreht. Die Schachlogik ist noch nicht gestartet; deshalb sind Züge und Online-Partien derzeit nicht verfügbar.");
+      return;
+    }
+    if(button.classList.contains("sq")){
+      document.querySelectorAll(".sq.fallback-selected").forEach(el=>el.classList.remove("fallback-selected"));
+      button.classList.add("fallback-selected");
+      report("Das Feld wurde ausgewählt. Die Schachbibliothek ist nicht gestartet, daher können Züge noch nicht geprüft werden.");
+      return;
+    }
+    const messages={
+      create:"Einladung kann nicht erstellt werden: Die Schachbibliothek wurde nicht geladen.",
+      join:"Beitreten ist noch nicht möglich: Die Schachbibliothek wurde nicht geladen.",
+      copy:"Es gibt noch keinen Einladungslink. Zuerst muss die App vollständig starten.",
+      reset:"Neue Partie ist noch nicht verfügbar, weil die Schachlogik nicht gestartet wurde.",
+      draw:"Remis anbieten ist erst nach dem Start einer Online-Partie möglich.",
+      resign:"Aufgeben ist erst nach dem Start einer Partie möglich.",
+      rematch:"Revanche ist erst nach dem Start einer Online-Partie möglich.",
+      clear:"Der Zugverlauf ist noch leer.",
+      confirmJoin:"Beitritt ist nicht möglich, solange die Schachlogik nicht geladen ist.",
+      cancelJoin:""
+    };
+    if(Object.prototype.hasOwnProperty.call(messages,button.id) && messages[button.id]) report(messages[button.id]);
+  });
+  $("timeControl").addEventListener("change", function(){
+    if(window.__TF_CHESS_READY) return;
+    const seconds=Number(this.value)||0;
+    const display=seconds ? Math.floor(seconds/60)+":00" : "∞";
+    $("whiteClock").textContent=display;
+    $("blackClock").textContent=display;
+    report("Bedenkzeit ausgewählt. Online-Spielen ist noch nicht verfügbar, weil die Schachlogik nicht gestartet wurde.");
   });
   setTimeout(function(){
-    if(!window.__TF_CHESS_READY) showError("TF CHESS startet nicht. Prüfe die Internetverbindung und lade die Seite neu. Die Schaltflächen bleiben erreichbar; Online-Spielen benötigt die Schachbibliothek.");
-  },12000);
-  document.getElementById("flip").addEventListener("click",function(){
-    if(window.__TF_CHESS_READY) return;
-    const board=document.getElementById("board");
-    board.classList.toggle("fallback-flipped");
-  });
-  document.getElementById("create").addEventListener("click",function(){
-    if(!window.__TF_CHESS_READY) showError("Einladung kann noch nicht erstellt werden, weil die Schachbibliothek nicht geladen wurde. Bitte Seite neu laden oder Netzwerk prüfen.");
-  });
+    if(!window.__TF_CHESS_READY){
+      report("TF CHESS konnte die Schachbibliothek nicht starten. Die Seite ist geladen, aber Online-Spiel und legale Züge sind blockiert. Lade die Seite neu; bleibt diese Meldung, sende mir bitte einen Screenshot dieser Fehlermeldung.");
+    }
+  },8000);
 })();
 </script>
 <script type="module">
@@ -95,7 +132,7 @@ try{
   }
 }catch(loadError){
   const el=document.getElementById("startupError");
-  if(el){el.style.display="block";el.textContent="Schachmodul konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.";}
+  if(el){el.style.display="block";el.textContent="Schachmodul konnte nicht geladen werden: "+(loadError && loadError.message ? loadError.message : String(loadError))+". Prüfe die Internetverbindung und lade die Seite neu.";}
   throw loadError;
 }
 let PeerCtor=null;
