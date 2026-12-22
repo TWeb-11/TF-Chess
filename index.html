@@ -124,15 +124,37 @@ async function importNamed(url,key){
   return value;
 }
 let Chess;
+let chessLoadErrors=[];
+async function loadChessFrom(url){
+  const mod=await import(url);
+  const C=mod.Chess || (mod.default && mod.default.Chess);
+  if(typeof C!=="function") throw new Error("Chess-Export fehlt");
+  return C;
+}
 try{
-  try{Chess=await importNamed("https://esm.sh/chess.js@1.4.0?bundle","Chess");}
-  catch(firstError){
-    try{Chess=await importNamed("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm","Chess");}
-    catch(secondError){Chess=await importNamed("https://esm.run/chess.js@1.4.0","Chess");}
+  try{
+    // Use the official prebuilt browser ESM bundle first (no extra module imports).
+    Chess=await loadChessFrom("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js");
+  }catch(e1){
+    chessLoadErrors.push("jsDelivr: "+(e1?.message||e1));
+    try{
+      Chess=await loadChessFrom("https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js");
+    }catch(e2){
+      chessLoadErrors.push("UNPKG: "+(e2?.message||e2));
+      try{
+        Chess=await loadChessFrom("https://esm.sh/chess.js@1.4.0?bundle");
+      }catch(e3){
+        chessLoadErrors.push("esm.sh: "+(e3?.message||e3));
+        throw new Error(chessLoadErrors.join(" | "));
+      }
+    }
   }
 }catch(loadError){
   const el=document.getElementById("startupError");
-  if(el){el.style.display="block";el.textContent="Schachmodul konnte nicht geladen werden: "+(loadError && loadError.message ? loadError.message : String(loadError))+". Prüfe die Internetverbindung und lade die Seite neu.";}
+  if(el){
+    el.style.display="block";
+    el.textContent="Schachbibliothek konnte nicht geladen werden. Details: "+(loadError?.message||String(loadError));
+  }
   throw loadError;
 }
 let PeerCtor=null;
