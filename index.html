@@ -55,9 +55,8 @@ body{background:#0e141b}
 <div class="result-overlay" id="resultOverlay" aria-hidden="true"><div class="result-card"><div class="result-symbol" id="resultSymbol">♛</div><div class="result-kicker">TF CHESS</div><h2 id="resultTitle">Schachmatt</h2><p id="resultText"></p><button class="btn primary wide" id="closeResult">Weiter</button></div></div>
 <script>window.addEventListener("error",function(ev){var e=document.getElementById("startupError");if(e){e.style.display="block";e.textContent="Ladefehler: "+(ev.message||"Ein Skript konnte nicht gestartet werden.")}});window.addEventListener("unhandledrejection",function(ev){var e=document.getElementById("startupError");if(e){e.style.display="block";e.textContent="Startfehler: "+(ev.reason?.message||"Eine benötigte Bibliothek konnte nicht geladen werden.")}});</script>
 <script type="module">
-let Chess,Peer;
-try{({Chess}=await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm'));({default:Peer}=await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm'))}
-catch(primaryError){try{({Chess}=await import('https://esm.sh/chess.js@1.4.0'));({default:Peer}=await import('https://esm.sh/peerjs@1.5.4'))}catch(fallbackError){const box=document.getElementById('startupError');if(box){box.style.display='block';box.textContent='TF CHESS konnte die Schach-Bibliotheken nicht laden. Bitte Internetverbindung prüfen und Seite neu laden.'}throw fallbackError}}
+import {Chess} from 'https://esm.sh/chess.js@1.4.0';
+import Peer from 'https://esm.sh/peerjs@1.5.4';
 const $=id=>document.getElementById(id),game=new Chess(),icons={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 let peer=null,conn=null,role='white',selected=null,targets=[],flipped=false,timeLimit=600,clocks={w:600000,b:600000},clockTick=null,lastTick=0,clockStarted=false,lastResult='';
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
