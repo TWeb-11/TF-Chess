@@ -1747,3 +1747,6 @@ if (typeof define !== 'undefined')
   define(function() {
     return Chess
   })
+
+/* Browser global for the TF CHESS app. */
+if (typeof window !== 'undefined') window.Chess = Chess;
