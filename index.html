@@ -89,7 +89,10 @@ async function importNamed(url,key){
 let Chess;
 try{
   try{Chess=await importNamed("https://esm.sh/chess.js@1.4.0?bundle","Chess");}
-  catch(firstError){Chess=await importNamed("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm","Chess");}
+  catch(firstError){
+    try{Chess=await importNamed("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm","Chess");}
+    catch(secondError){Chess=await importNamed("https://esm.run/chess.js@1.4.0","Chess");}
+  }
 }catch(loadError){
   const el=document.getElementById("startupError");
   if(el){el.style.display="block";el.textContent="Schachmodul konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.";}
@@ -116,8 +119,11 @@ function connect(c,asHost){conn=c;role=asHost?'white':'black';flipped=!asHost;$(
 async function makePeer(){
   if(!PeerCtor){
     let mod;
-    try{mod=await import("https://esm.sh/peerjs@1.5.4?bundle");}
-    catch(firstError){mod=await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm");}
+    try{mod=await import("https://esm.sh/peerjs@1.5.5?bundle");}
+    catch(firstError){
+      try{mod=await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm");}
+      catch(secondError){mod=await import("https://esm.run/peerjs@1.5.5");}
+    }
     PeerCtor=mod.Peer || (mod.default && mod.default.Peer) || mod.default;
     if(typeof PeerCtor!=="function") throw new Error("PeerJS konnte nicht initialisiert werden.");
   }
