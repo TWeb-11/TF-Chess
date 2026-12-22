@@ -55,6 +55,7 @@ body{background:#0e141b}
 <div class="result-overlay" id="resultOverlay" aria-hidden="true"><div class="result-card"><div class="result-symbol" id="resultSymbol">♛</div><div class="result-kicker">TF CHESS</div><h2 id="resultTitle">Schachmatt</h2><p id="resultText"></p><button class="btn primary wide" id="closeResult">Weiter</button></div></div>
 <script>
 window.__TF_CHESS_READY = false;
+window.__TF_CHESS_MAIN_STARTED = false;
 (function(){
   const $ = id => document.getElementById(id);
   const banner = $("startupError");
@@ -111,13 +112,14 @@ window.__TF_CHESS_READY = false;
   });
   setTimeout(function(){
     if(!window.__TF_CHESS_READY){
-      report("TF CHESS konnte die Schachbibliothek nicht starten. Die Seite ist geladen, aber Online-Spiel und legale Züge sind blockiert. Lade die Seite neu; bleibt diese Meldung, sende mir bitte einen Screenshot dieser Fehlermeldung.");
+      report("TF CHESS-Startdiagnose: Hauptskript gestartet = "+(window.__TF_CHESS_MAIN_STARTED?"Ja":"Nein")+"; Schachbibliothek vorhanden = "+(typeof window.Chess==="function"?"Ja":"Nein")+". Bitte Seite mit Strg+F5 neu laden.");
     }
   },8000);
 })();
 </script>
-<script src="./vendor/chess-0.10.3.js?v=2"></script>
+<script src="./vendor/chess-0.10.3.js?v=3"></script>
 <script>
+window.__TF_CHESS_MAIN_STARTED = true;
 const Chess=window.Chess;
 if(typeof Chess!=="function"){
   const el=document.getElementById("startupError");
@@ -162,6 +164,7 @@ async function makePeer(){
     });
     const sources=[
       "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js",
       "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
     ];
     let lastError=null;
