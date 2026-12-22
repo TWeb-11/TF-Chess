@@ -116,6 +116,7 @@ window.__TF_CHESS_READY = false;
   },8000);
 })();
 </script>
+<script src="./vendor/chess-0.10.3.js?v=1"></script>
 <script type="module">
 async function importNamed(url,key){
   const mod=await import(url);
@@ -123,43 +124,23 @@ async function importNamed(url,key){
   if(typeof value!=="function") throw new Error("Export "+key+" fehlt in "+url);
   return value;
 }
-let Chess;
-let chessLoadErrors=[];
-async function loadChessFrom(url){
-  const mod=await import(url);
-  const C=mod.Chess || (mod.default && mod.default.Chess);
-  if(typeof C!=="function") throw new Error("Chess-Export fehlt");
-  return C;
-}
-try{
-  try{
-    // Use the official prebuilt browser ESM bundle first (no extra module imports).
-    Chess=await loadChessFrom("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js");
-  }catch(e1){
-    chessLoadErrors.push("jsDelivr: "+(e1?.message||e1));
-    try{
-      Chess=await loadChessFrom("https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js");
-    }catch(e2){
-      chessLoadErrors.push("UNPKG: "+(e2?.message||e2));
-      try{
-        Chess=await loadChessFrom("https://esm.sh/chess.js@1.4.0?bundle");
-      }catch(e3){
-        chessLoadErrors.push("esm.sh: "+(e3?.message||e3));
-        throw new Error(chessLoadErrors.join(" | "));
-      }
-    }
-  }
-}catch(loadError){
+const Chess=window.Chess;
+if(typeof Chess!=="function"){
   const el=document.getElementById("startupError");
-  if(el){
-    el.style.display="block";
-    el.textContent="Schachbibliothek konnte nicht geladen werden. Details: "+(loadError?.message||String(loadError));
-  }
-  throw loadError;
+  if(el){el.style.display="block";el.textContent="Lokale Schachdatei fehlt oder konnte nicht geladen werden. Bitte lade die Seite neu.";}
+  throw new Error("window.Chess is unavailable");
 }
 let PeerCtor=null;
 const $=id=>document.getElementById(id),game=new Chess(),icons={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 let peer=null,conn=null,role='white',selected=null,targets=[],flipped=false,timeLimit=600,clocks={w:600000,b:600000},clockTick=null,lastTick=0,clockStarted=false,lastResult='';
+/* Compatibility aliases: the locally bundled stable engine uses the classic API names. */
+game.isGameOver=()=>game.game_over();
+game.isCheck=()=>game.in_check();
+game.isCheckmate=()=>game.in_checkmate();
+game.isStalemate=()=>game.in_stalemate();
+game.isThreefoldRepetition=()=>game.in_threefold_repetition();
+game.isInsufficientMaterial=()=>game.insufficient_material();
+game.isDraw=()=>game.in_draw();
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function send(type,data={}){if(conn?.open)conn.send({type,...data})}
 function pack(){return {fen:game.fen(),clocks,timeLimit,clockStarted}}
