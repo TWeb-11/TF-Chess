@@ -2,8 +2,7 @@
 
 /*
  * Stockfish.js 19 lite, single-threaded build.
- * The official npm package places both files in its package root:
- * stockfish-19-lite-single.js and stockfish-19-lite-single.wasm.
+ * The official release and npm package contain these files in their root.
  */
 const engineSources = [
   "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/",
