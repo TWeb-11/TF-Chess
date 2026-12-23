@@ -1,0 +1,5 @@
+Stockfish.js 19.0.2 — Lite single-threaded WebAssembly build.
+License: GNU General Public License v3.0 (GPL-3.0).
+Official source and license: https://github.com/nmrugg/stockfish.js
+Upstream release: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2
+The matching JavaScript and WebAssembly files are distributed unmodified.
