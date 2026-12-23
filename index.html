@@ -99,52 +99,21 @@ positions=[replay.fen()];
 for(const move of moves){if(!replay.move(move))throw new Error("Ungültiger Zugverlauf");positions.push(replay.fen())}
 }catch(error){$("analysisState").textContent="Partieverlauf konnte nicht analysiert werden: "+error.message;return}
 if(!moves.length){$("analysisState").textContent="Keine Züge zum Analysieren.";return}
-let index=0,evals=[],bestMoves=[],lastScore=null,lastDepth=-1,runtimeReady=false;
+let index=0,evals=[],bestMoves=[],lastScore=null,lastDepth=-1;
 const cleanup=()=>{if(analysisWorker){analysisWorker.terminate();analysisWorker=null}};
 const fail=msg=>{if(run!==analysisRun)return;clearTimeout(bootTimer);clearTimeout(totalTimer);$("analysisState").textContent=msg;cleanup()};
 let bootTimer,totalTimer;
 try{
-analysisWorker=new Worker("./stockfish-worker.js?v=19.0.2-localengine2");
-}catch(error){$("analysisState").textContent="Stockfish-Worker konnte nicht gestartet werden: "+error.message;return}
-bootTimer=setTimeout(()=>fail("Stockfish konnte nach mehreren Ladeversuchen nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen."),150000);
+$("analysisState").textContent="Stockfish 19 wird lokal gestartet …";
+analysisWorker=new Worker("./vendor/stockfish/stockfish-19-lite-single.js?v=19.0.2-local1");
+}catch(error){$("analysisState").textContent="Stockfish konnte nicht gestartet werden: "+error.message;return}
+bootTimer=setTimeout(()=>fail("Stockfish konnte nicht initialisiert werden. Die lokale Engine-Datei oder die WASM-Datei ist nicht erreichbar."),90000);
 totalTimer=setTimeout(()=>fail("Die Analyse hat das Zeitlimit überschritten. Bitte eine kürzere Partie analysieren."),900000);
 analysisWorker.onmessage=e=>{
 if(run!==analysisRun)return;
 const line=String(e.data||"");
-if(line.startsWith("TF_STOCKFISH_LOADING:")){
-const parts=line.split(":");
-$("analysisState").textContent="Stockfish "+(parts[1]||"19")+" wird geladen · Quelle "+(parts[2]||"")+" …";
-return
-}
-if(line==="TF_STOCKFISH_RUNTIME_READY"){
-if(runtimeReady)return;
-runtimeReady=true;
-$("analysisState").textContent="Stockfish 19 bereit · UCI wird initialisiert …";
-analysisWorker.postMessage("uci");
-return
-}
-if(line.startsWith("TF_STOCKFISH_LOADING:")){
-const parts=line.split(":");
-$("analysisState").textContent="Stockfish "+(parts[1]||"19")+" wird geladen · Quelle "+(parts[2]||"")+" …";
-return
-}
-if(line.startsWith("TF_STOCKFISH_SOURCE_ERROR:")){
-$("analysisState").textContent="Stockfish-Quelle nicht verfügbar · nächste Quelle wird versucht …";
-return
-}
-if(line.startsWith("TF_STOCKFISH_LOAD_FAILED:")){
-fail("Stockfish 19 konnte nicht geladen werden: "+line.slice("TF_STOCKFISH_LOAD_FAILED:".length));
-return
-}
-if(line.startsWith("TF_STOCKFISH_RUNTIME_ERROR:")){
-fail("Stockfish-Laufzeitfehler: "+line.slice("TF_STOCKFISH_RUNTIME_ERROR:".length));
-return
-}
-if(line.startsWith("TF_STOCKFISH_RUNTIME_ERROR:")){
-fail("Stockfish hat einen Laufzeitfehler gemeldet: "+line.slice("TF_STOCKFISH_RUNTIME_ERROR:".length));
-return
-}
 if(line==="uciok"){
+$("analysisState").textContent="Stockfish 19 bereit · Lokale Engine wird vorbereitet …";
 analysisWorker.postMessage("setoption name Hash value 64");
 analysisWorker.postMessage("isready");
 return
@@ -154,22 +123,24 @@ clearTimeout(bootTimer);
 analyseNext();
 return
 }
-const depthMatch=line.match(/\bdepth (\d+)/);
-const scoreCp=line.match(/\bscore cp (-?\d+)/);
-const scoreMate=line.match(/\bscore mate (-?\d+)/);
-if(depthMatch&&(scoreCp||scoreMate)&&!/\b(?:lowerbound|upperbound)\b/.test(line)){
-const depth=Number(depthMatch[1]);
-if(depth>=lastDepth){
+const parts=line.split(" ");
+const depthPos=parts.indexOf("depth");
+const scorePos=parts.indexOf("score");
+if(depthPos>=0&&scorePos>=0&&!parts.includes("lowerbound")&&!parts.includes("upperbound")){
+const depth=Number(parts[depthPos+1]);
+if(Number.isFinite(depth)&&depth>=lastDepth){
+if(parts[scorePos+1]==="cp"){
 lastDepth=depth;
-if(scoreCp)lastScore=Number(scoreCp[1]);
-else{
-const mate=Number(scoreMate[1]);
+lastScore=Number(parts[scorePos+2])
+}else if(parts[scorePos+1]==="mate"){
+lastDepth=depth;
+const mate=Number(parts[scorePos+2]);
 lastScore=mate>=0?30000-mate*100:-30000+Math.abs(mate)*100
 }
 }
 }
 if(line.startsWith("bestmove ")){
-const best=line.split(/\s+/)[1]||"";
+const best=line.split(" ")[1]||"";
 evals.push(lastScore);
 bestMoves.push(best);
 index++;
@@ -180,7 +151,10 @@ cleanup()
 }else analyseNext()
 }
 };
-analysisWorker.onerror=()=>fail("Das lokale Engine-Worker-Skript konnte nicht geladen werden. Bitte Seite aktualisieren und Internetverbindung prüfen.");
+analysisWorker.onerror=e=>{
+const detail=e&&e.message?": "+e.message:"";
+fail("Die lokal gespeicherte Stockfish-Datei oder ihre WASM-Datei konnte nicht geladen werden"+detail+".");
+};
 function analyseNext(){
 if(index===moves.length&&game.in_checkmate()){
 evals.push(-30000);bestMoves.push("");
@@ -197,7 +171,8 @@ $("analysisState").textContent="Stockfish 19 analysiert Stellung "+(index+1)+" v
 analysisWorker.postMessage("position fen "+positions[index]);
 analysisWorker.postMessage("go depth 15")
 }
-};
+analysisWorker.postMessage("uci");
+}
 function showEngineStats(moves,evals,bestMoves){
 const ownColor=mode==="online"?(role==="white"?"w":"b"):null;
 const playerMoves=ownColor?moves.map((move,index)=>({move,index})).filter(x=>x.move.color===ownColor):moves.map((move,index)=>({move,index}));
