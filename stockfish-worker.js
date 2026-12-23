@@ -6,6 +6,7 @@
  * resolved against the same directory through Emscripten's locateFile.
  */
 const ENGINE_SOURCES = [
+  { base: new URL("./vendor/stockfish/", self.location.href).href, version: "19.0.2 (lokal)" },
   { base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/", version: "19.0.2" },
   { base: "https://unpkg.com/stockfish@19.0.2/bin/", version: "19.0.2" },
   { base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/", version: "19.0.1" }
