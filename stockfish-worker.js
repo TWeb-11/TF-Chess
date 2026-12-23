@@ -1,68 +1,52 @@
 "use strict";
 
 /*
- * Stockfish.js 19 browser loader.
- * The engine is loaded as a single-threaded WebAssembly worker so that it
- * also works on static hosting without SharedArrayBuffer headers.
+ * Stockfish.js 19.0.2 single-threaded WebAssembly worker.
+ * The upstream browser build is a UCI worker. We import it here so the
+ * page can keep a same-origin Worker URL while the matching WASM is served
+ * from the same CDN release directory.
  */
-const engineCandidates = [
-  { version: "19.0.2", base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/" },
-  { version: "19.0.2", base: "https://unpkg.com/stockfish@19.0.2/" },
-  { version: "19.0.2", base: "https://fastly.jsdelivr.net/npm/stockfish@19.0.2/" },
-  { version: "19.0.1", base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/" },
-  { version: "19.0.1", base: "https://unpkg.com/stockfish@19.0.1/" }
-];
+var STOCKFISH_BASE = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/";
+var engineRuntimeReady = false;
+var engineBootTimer = null;
 
-let activeCandidate = -1;
-let engineReady = false;
-let candidateTimer = null;
-let lastLoadError = "Keine Engine-Quelle erreichbar.";
-
-function tryNextEngine(reason) {
-  if (engineReady) return;
-  if (candidateTimer !== null) {
-    clearTimeout(candidateTimer);
-    candidateTimer = null;
-  }
-  if (reason) lastLoadError = String(reason);
-  const nextIndex = activeCandidate + 1;
-  if (nextIndex >= engineCandidates.length) {
-    postMessage("TF_STOCKFISH_LOAD_FAILED:" + lastLoadError);
-    return;
-  }
-
-  activeCandidate = nextIndex;
-  const candidate = engineCandidates[activeCandidate];
-  postMessage("TF_STOCKFISH_LOADING:" + candidate.version + ":" + (activeCandidate + 1) + "/" + engineCandidates.length);
-
-  self.Module = {
-    locateFile: function (path) {
-      return new URL(path, candidate.base).href;
-    },
-    onRuntimeInitialized: function () {
-      if (activeCandidate !== nextIndex || engineReady) return;
-      engineReady = true;
-      if (candidateTimer !== null) clearTimeout(candidateTimer);
-      candidateTimer = null;
-      postMessage("TF_STOCKFISH_RUNTIME_READY");
-    },
-    onAbort: function (error) {
-      if (activeCandidate !== nextIndex || engineReady) return;
-      tryNextEngine("Stockfish " + candidate.version + ": " + String(error || "WASM konnte nicht gestartet werden."));
+/* Emscripten reads the global Module object before loading its WASM file. */
+var Module = {
+  locateFile: function (path) {
+    if (/\.wasm(?:$|\?)/i.test(path)) {
+      return STOCKFISH_BASE + "stockfish-19-lite-single.wasm";
     }
-  };
-
-  candidateTimer = setTimeout(function () {
-    if (!engineReady && activeCandidate === nextIndex) {
-      tryNextEngine("Zeitüberschreitung beim Laden von Stockfish " + candidate.version + ".");
-    }
-  }, 25000);
-
-  try {
-    importScripts(new URL("stockfish-19-lite-single.js", candidate.base).href);
-  } catch (error) {
-    tryNextEngine("Stockfish " + candidate.version + ": " + String(error));
+    return new URL(path, STOCKFISH_BASE).href;
+  },
+  onRuntimeInitialized: function () {
+    engineRuntimeReady = true;
+    if (engineBootTimer !== null) clearTimeout(engineBootTimer);
+    engineBootTimer = null;
+    postMessage("TF_STOCKFISH_RUNTIME_READY");
+  },
+  onAbort: function (reason) {
+    postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19 konnte WebAssembly nicht initialisieren: " + String(reason || "unbekannter Fehler"));
   }
+};
+
+self.onerror = function (message, source, line, column, error) {
+  if (!engineRuntimeReady) {
+    postMessage("TF_STOCKFISH_LOAD_FAILED:" + String(error || message || "Fehler beim Laden der Engine-Datei"));
+    return true;
+  }
+  return false;
+};
+
+engineBootTimer = setTimeout(function () {
+  if (!engineRuntimeReady) {
+    postMessage("TF_STOCKFISH_LOAD_FAILED:Zeitüberschreitung beim Laden von Stockfish 19.0.2.");
+  }
+}, 45000);
+
+try {
+  importScripts(STOCKFISH_BASE + "stockfish-19-lite-single.js");
+} catch (error) {
+  if (engineBootTimer !== null) clearTimeout(engineBootTimer);
+  engineBootTimer = null;
+  postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19.0.2 konnte nicht geladen werden: " + String(error));
 }
-
-tryNextEngine();
