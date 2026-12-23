@@ -15,7 +15,7 @@ let currentAttempt = -1;
 let ready = false;
 let failed = false;
 let loadTimer = null;
-let Module;
+const loadErrors = [];
 
 function clearLoadTimer() {
   if (loadTimer !== null) {
@@ -38,7 +38,7 @@ function loadNext() {
   currentAttempt += 1;
   if (currentAttempt >= ENGINE_SOURCES.length) {
     failed = true;
-    postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19 konnte nicht gestartet werden. Alle offiziellen Paketquellen sind fehlgeschlagen.");
+    postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19 konnte nicht gestartet werden. " + loadErrors.join(" | "));
     return;
   }
 
@@ -46,7 +46,7 @@ function loadNext() {
   const source = ENGINE_SOURCES[attempt];
   postMessage("TF_STOCKFISH_LOADING:" + source.version + ":" + (attempt + 1) + "/" + ENGINE_SOURCES.length);
 
-  Module = {
+  self.Module = {
     locateFile: function (path) {
       return new URL(path, source.base).href;
     },
@@ -61,7 +61,6 @@ function loadNext() {
       failOrRetry("Stockfish " + source.version + " WebAssembly-Fehler: " + String(reason || "unbekannter Fehler"));
     }
   };
-  self.Module = Module;
 
   loadTimer = setTimeout(function () {
     if (!ready && !failed && attempt === currentAttempt) {
