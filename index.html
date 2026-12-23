@@ -116,15 +116,28 @@ const parts=line.split(":");
 $("analysisState").textContent="Stockfish "+(parts[1]||"19")+" wird geladen · Quelle "+(parts[2]||"")+" …";
 return
 }
-if(line==="TF_STOCKFISH_SCRIPT_READY"){
+if(line==="TF_STOCKFISH_RUNTIME_READY"){
 if(runtimeReady)return;
 runtimeReady=true;
-$("analysisState").textContent="Stockfish 19 geladen · Engine wird initialisiert …";
+$("analysisState").textContent="Stockfish 19 bereit · UCI wird initialisiert …";
 analysisWorker.postMessage("uci");
+return
+}
+if(line.startsWith("TF_STOCKFISH_LOADING:")){
+const parts=line.split(":");
+$("analysisState").textContent="Stockfish "+(parts[1]||"19")+" wird geladen · Quelle "+(parts[2]||"")+" …";
+return
+}
+if(line.startsWith("TF_STOCKFISH_SOURCE_ERROR:")){
+$("analysisState").textContent="Stockfish-Quelle nicht verfügbar · nächste Quelle wird versucht …";
 return
 }
 if(line.startsWith("TF_STOCKFISH_LOAD_FAILED:")){
 fail("Stockfish 19 konnte nicht geladen werden: "+line.slice("TF_STOCKFISH_LOAD_FAILED:".length));
+return
+}
+if(line.startsWith("TF_STOCKFISH_RUNTIME_ERROR:")){
+fail("Stockfish hat einen Laufzeitfehler gemeldet: "+line.slice("TF_STOCKFISH_RUNTIME_ERROR:".length));
 return
 }
 if(line==="uciok"){
