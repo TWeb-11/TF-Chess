@@ -53,14 +53,76 @@ function paintClocks(){const topSide=mode==="online"?(role==="white"?"b":"w"):(f
 function syncClocks(){if(conn&&conn.open)conn.send({type:"clock",clocks:clocks,clockRunning:clockRunning})}
 function startClock(){stopClock();if(!limit||!clockRunning||game.game_over())return;lastTick=Date.now();timer=setInterval(()=>{let now=Date.now(),side=game.turn();clocks[side]=Math.max(0,clocks[side]-(now-lastTick));lastTick=now;paintClocks();if(clocks[side]<=0){stopClock();clockRunning=false;ended=true;let winner=side==="w"?"Schwarz":"Weiß";finish("Auf Zeit gewonnen",winner+" gewinnt auf Zeit.","♛");if(conn&&conn.open)conn.send({type:"timeout",loser:side,clocks:clocks})}},200)}
 function finish(title,detail,symbol){ended=true;stopClock();clockRunning=false;$("resultTitle").textContent=title;$("resultText").textContent=detail;$("resultSymbol").textContent=symbol;["brilliantCount","greatCount","goodCount","inaccuracyCount","mistakeCount","blunderCount"].forEach(id=>$(id).textContent="0");$("analysisState").textContent="Stockfish-Analyse wird gestartet …";$("resultOverlay").classList.add("show");$("resultOverlay").setAttribute("aria-hidden","false");$("status").textContent=title;requestAnimationFrame(()=>setTimeout(runEngineAnalysis,0))}
-function runEngineAnalysis(){const run=++analysisRun;try{if(analysisWorker)analysisWorker.terminate();const workerCode='self.Module={locateFile:function(path){return "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/"+path;}};importScripts("https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.wasm.js");';analysisWorker=new Worker(URL.createObjectURL(new Blob([workerCode],{type:"text/javascript"})));}catch(e){$("analysisState").textContent="Stockfish konnte in diesem Browser nicht gestartet werden.";return}
-const moves=game.history({verbose:true}),replay=new Chess(),positions=[replay.fen()];for(const m of moves){replay.move(m);positions.push(replay.fen())}if(!moves.length){$("analysisState").textContent="Keine Züge zum Analysieren.";return}
-let index=0,evals=[],lastScore=0,ready=false,timeout=setTimeout(()=>{if(run===analysisRun)$("analysisState").textContent="Analyse-Zeitüberschreitung. Bitte Seite neu laden und erneut versuchen.";},90000);
-analysisWorker.onmessage=e=>{if(run!==analysisRun)return;const line=String(e.data||"");if(line==="uciok"&&!ready){ready=true;analysisWorker.postMessage("isready");return}if(line==="readyok"){analyseNext();return}let m=line.match(/\bscore cp (-?\d+)/);if(m)lastScore=Number(m[1]);let mate=line.match(/\bscore mate (-?\d+)/);if(mate)lastScore=Number(mate[1])>0?10000:-10000;if(line.startsWith("bestmove ")){evals.push(lastScore);index++;if(index>=positions.length){clearTimeout(timeout);showEngineStats(moves,evals);analysisWorker.terminate();analysisWorker=null}else analyseNext()}};
-analysisWorker.onerror=()=>{clearTimeout(timeout);$("analysisState").textContent="Stockfish-Datei konnte nicht geladen werden. Prüfe die Internetverbindung.";};
-function analyseNext(){lastScore=0;$("analysisState").textContent="Stockfish analysiert Stellung "+(index+1)+" von "+positions.length+" …";analysisWorker.postMessage("position fen "+positions[index]);analysisWorker.postMessage("go depth 10")}
-analysisWorker.postMessage("uci")}
-function showEngineStats(moves,evals){const stats={brilliant:0,great:0,good:0,inaccuracy:0,mistake:0,blunder:0};for(let i=0;i<moves.length;i++){let before=evals[i],after=-evals[i+1],loss=before-after;if(!Number.isFinite(loss))continue;if(loss<=15)stats.good++;else if(loss<=50)stats.great++;else if(loss<=100)stats.inaccuracy++;else if(loss<=200)stats.mistake++;else stats.blunder++}$("brilliantCount").textContent=stats.brilliant;$("greatCount").textContent=stats.great;$("goodCount").textContent=stats.good;$("inaccuracyCount").textContent=stats.inaccuracy;$("mistakeCount").textContent=stats.mistake;$("blunderCount").textContent=stats.blunder;$("analysisState").textContent="Analyse abgeschlossen · Stockfish · Suchtiefe 10 · "+moves.length+" Halbzüge";}
+function runEngineAnalysis(){
+const run=++analysisRun;
+if(analysisWorker){analysisWorker.terminate();analysisWorker=null}
+const workerCode=[
+'const sources=["https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js","https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js","https://unpkg.com/stockfish.js@10.0.2/stockfish.js"];',
+'let loaded=false,lastError="";',
+'for(const src of sources){try{importScripts(src);loaded=true;break}catch(err){lastError=String(err)}}',
+'if(!loaded)postMessage("TF_STOCKFISH_LOAD_FAILED:"+lastError);'
+].join("\n");
+try{
+const workerUrl=URL.createObjectURL(new Blob([workerCode],{type:"text/javascript"}));
+analysisWorker=new Worker(workerUrl);
+}catch(e){$("analysisState").textContent="Stockfish-Worker konnte nicht gestartet werden: "+e.message;return}
+const moves=game.history({verbose:true}),replay=new Chess(),positions=[replay.fen()];
+for(const m of moves){replay.move(m);positions.push(replay.fen())}
+if(!moves.length){$("analysisState").textContent="Keine Züge zum Analysieren.";analysisWorker.terminate();analysisWorker=null;return}
+let index=0,evals=[],lastScore=0,ready=false;
+const cleanup=()=>{if(analysisWorker){analysisWorker.terminate();analysisWorker=null}};
+const fail=msg=>{if(run!==analysisRun)return;clearTimeout(bootTimer);clearTimeout(totalTimer);$("analysisState").textContent=msg;cleanup()};
+const bootTimer=setTimeout(()=>fail("Stockfish startet nicht. Bitte Internetverbindung prüfen und erneut versuchen."),20000);
+const totalTimer=setTimeout(()=>fail("Die Analyse dauert zu lange. Bitte mit einer kürzeren Partie erneut versuchen."),60000);
+analysisWorker.onmessage=e=>{
+if(run!==analysisRun)return;
+const line=String(e.data||"");
+if(line.startsWith("TF_STOCKFISH_LOAD_FAILED:")){fail("Stockfish konnte von keinem verfügbaren Server geladen werden. Bitte Internetverbindung prüfen.");return}
+if(line==="uciok"&&!ready){ready=true;clearTimeout(bootTimer);analysisWorker.postMessage("isready");return}
+if(line==="readyok"){analyseNext();return}
+const cp=line.match(/\bscore cp (-?\d+)/);
+if(cp)lastScore=Number(cp[1]);
+const mate=line.match(/\bscore mate (-?\d+)/);
+if(mate){const n=Number(mate[1]);lastScore=n>=0?30000-n*100:-30000+Math.abs(n)*100}
+if(line.startsWith("bestmove ")){
+evals.push(lastScore);index++;
+if(index>=positions.length){clearTimeout(bootTimer);clearTimeout(totalTimer);showEngineStats(moves,evals);cleanup()}
+else analyseNext()
+}
+};
+analysisWorker.onerror=()=>{fail("Fehler beim Laden der Stockfish-Engine. Prüfe die Internetverbindung oder versuche es erneut.")};
+function analyseNext(){
+if(index===moves.length&&game.in_checkmate()){evals.push(-30000);index++;clearTimeout(bootTimer);clearTimeout(totalTimer);showEngineStats(moves,evals);cleanup();return}
+lastScore=0;
+$("analysisState").textContent="Stockfish analysiert Zug "+Math.min(index+1,moves.length)+" von "+moves.length+" · Stellung "+(index+1)+"/"+positions.length;
+analysisWorker.postMessage("position fen "+positions[index]);
+analysisWorker.postMessage("go movetime 100")
+}
+analysisWorker.postMessage("uci")
+}
+function showEngineStats(moves,evals){
+const stats={brilliant:0,great:0,good:0,inaccuracy:0,mistake:0,blunder:0};
+const value={p:100,n:320,b:330,r:500,q:900,k:20000};
+for(let i=0;i<moves.length;i++){
+const before=evals[i],after=-evals[i+1];
+if(!Number.isFinite(before)||!Number.isFinite(after))continue;
+const loss=Math.max(0,before-after),move=moves[i];
+const sacrifice=!!move.captured&&value[move.piece]>value[move.captured]&&after>100;
+if(sacrifice&&loss<=30)stats.brilliant++;
+else if(loss<=25)stats.great++;
+else if(loss<=70)stats.good++;
+else if(loss<=130)stats.inaccuracy++;
+else if(loss<=250)stats.mistake++;
+else stats.blunder++;
+}
+$("brilliantCount").textContent=stats.brilliant;
+$("greatCount").textContent=stats.great;
+$("goodCount").textContent=stats.good;
+$("inaccuracyCount").textContent=stats.inaccuracy;
+$("mistakeCount").textContent=stats.mistake;
+$("blunderCount").textContent=stats.blunder;
+$("analysisState").textContent="Analyse abgeschlossen · Stockfish · "+moves.length+" Halbzüge bewertet.";
+}
 function gameResult(){if(game.in_checkmate())return {title:"Schachmatt!",detail:(game.turn()==="w"?"Schwarz":"Weiß")+" gewinnt.",symbol:"♛"};if(game.in_stalemate())return {title:"Patt!",detail:"Die Partie endet remis.",symbol:"½"};if(game.in_threefold_repetition())return {title:"Remis!",detail:"Dreifache Stellungswiederholung.",symbol:"½"};if(game.insufficient_material())return {title:"Remis!",detail:"Nicht genügend Material für Schachmatt.",symbol:"½"};if(game.in_draw())return {title:"Remis!",detail:"Die Partie endet remis.",symbol:"½"};return null}
 function currentLast(){let h=game.history({verbose:true});return h.length?h[h.length-1]:null}
 function drawMoves(){let h=game.history(),out="";for(let i=0;i<h.length;i+=2)out+='<div class="moveRow"><span>'+(Math.floor(i/2)+1)+".</span><span>"+h[i]+"</span><span>"+(h[i+1]||"")+"</span></div>";$("moves").innerHTML=out||"Noch keine Züge.";$("moves").scrollTop=$("moves").scrollHeight}
