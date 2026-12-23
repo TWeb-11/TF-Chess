@@ -1,0 +1,72 @@
+name: Vendor Stockfish engine
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/vendor-stockfish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-stockfish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out TF CHESS
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download official Stockfish package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack stockfish@19.0.2
+          mkdir -p .stockfish-package vendor/stockfish
+          tar -xzf stockfish-19.0.2.tgz -C .stockfish-package \
+            package/bin/stockfish-19-lite-single.js \
+            package/bin/stockfish-19-lite-single.wasm
+          cp .stockfish-package/package/bin/stockfish-19-lite-single.js vendor/stockfish/
+          cp .stockfish-package/package/bin/stockfish-19-lite-single.wasm vendor/stockfish/
+          cat > vendor/stockfish/NOTICE.txt <<'EOF'
+          Stockfish.js 19.0.2 — Lite single-threaded WebAssembly build.
+          License: GNU General Public License v3.0 (GPL-3.0).
+          Official source and license: https://github.com/nmrugg/stockfish.js
+          Upstream release: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2
+          The matching JavaScript and WebAssembly files are distributed unmodified.
+          EOF
+          if tar -tzf stockfish-19.0.2.tgz | grep -q '^package/Copying.txt$'; then
+            tar -xzf stockfish-19.0.2.tgz -C .stockfish-package package/Copying.txt
+            cp .stockfish-package/package/Copying.txt vendor/stockfish/Copying.txt
+          fi
+
+      - name: Verify the local engine files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s vendor/stockfish/stockfish-19-lite-single.js
+          test -s vendor/stockfish/stockfish-19-lite-single.wasm
+          test "$(wc -c < vendor/stockfish/stockfish-19-lite-single.js)" -gt 20000
+          test "$(wc -c < vendor/stockfish/stockfish-19-lite-single.wasm)" -gt 1000000
+
+      - name: Commit vendored engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/stockfish
+          if git diff --cached --quiet; then
+            echo "Stockfish engine files are already up to date."
+          else
+            git commit -m "Vendor Stockfish 19 engine for offline CDN-independent loading"
+            git push origin main
+          fi
