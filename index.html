@@ -104,9 +104,9 @@ const cleanup=()=>{if(analysisWorker){analysisWorker.terminate();analysisWorker=
 const fail=msg=>{if(run!==analysisRun)return;clearTimeout(bootTimer);clearTimeout(totalTimer);$("analysisState").textContent=msg;cleanup()};
 let bootTimer,totalTimer;
 try{
-analysisWorker=new Worker("./stockfish-worker.js?v=19.0.2-directworker3");
+analysisWorker=new Worker("./stockfish-worker.js?v=19.0.2-localengine2");
 }catch(error){$("analysisState").textContent="Stockfish-Worker konnte nicht gestartet werden: "+error.message;return}
-bootTimer=setTimeout(()=>fail("Stockfish konnte nach mehreren Ladeversuchen nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen."),110000);
+bootTimer=setTimeout(()=>fail("Stockfish konnte nach mehreren Ladeversuchen nicht gestartet werden. Bitte Internetverbindung prüfen und erneut versuchen."),150000);
 totalTimer=setTimeout(()=>fail("Die Analyse hat das Zeitlimit überschritten. Bitte eine kürzere Partie analysieren."),900000);
 analysisWorker.onmessage=e=>{
 if(run!==analysisRun)return;
