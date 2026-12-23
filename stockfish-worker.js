@@ -1,90 +1,93 @@
 "use strict";
 
 /*
- * Stockfish.js 19 lite, single-threaded build.
- * The official release and npm package contain these files in their root.
+ * Stockfish.js 19 lite, single-threaded UCI worker wrapper.
+ * npm package files are served from /bin/. The matching WASM file is
+ * resolved against the same directory through Emscripten's locateFile.
  */
-const engineSources = [
-  "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/",
-  "https://unpkg.com/stockfish@19.0.2/",
-  "https://fastly.jsdelivr.net/npm/stockfish@19.0.2/",
-  "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/",
-  "https://unpkg.com/stockfish@19.0.1/"
+const ENGINE_SOURCES = [
+  { base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/", version: "19.0.2" },
+  { base: "https://unpkg.com/stockfish@19.0.2/bin/", version: "19.0.2" },
+  { base: "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/", version: "19.0.1" }
 ];
 
-let sourceIndex = -1;
-let activeSource = -1;
-let engineReady = false;
-let engineFailed = false;
-let attemptTimer = null;
+let currentAttempt = -1;
+let ready = false;
+let failed = false;
+let loadTimer = null;
+let Module;
 
-function clearAttemptTimer() {
-  if (attemptTimer !== null) {
-    clearTimeout(attemptTimer);
-    attemptTimer = null;
+function clearLoadTimer() {
+  if (loadTimer !== null) {
+    clearTimeout(loadTimer);
+    loadTimer = null;
   }
 }
 
-function loadNextSource(reason) {
-  if (engineReady || engineFailed) return;
-  clearAttemptTimer();
+function failOrRetry(message) {
+  if (ready || failed) return;
+  clearLoadTimer();
+  postMessage("TF_STOCKFISH_SOURCE_ERROR:" + String(message || "Ladefehler"));
+  loadNext();
+}
 
-  if (reason) postMessage("TF_STOCKFISH_SOURCE_ERROR:" + reason);
+function loadNext() {
+  if (ready || failed) return;
+  clearLoadTimer();
 
-  sourceIndex += 1;
-  if (sourceIndex >= engineSources.length) {
-    engineFailed = true;
-    postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19 konnte über keine der CDN-Quellen geladen werden.");
+  currentAttempt += 1;
+  if (currentAttempt >= ENGINE_SOURCES.length) {
+    failed = true;
+    postMessage("TF_STOCKFISH_LOAD_FAILED:Stockfish 19 konnte nicht gestartet werden. Alle offiziellen Paketquellen sind fehlgeschlagen.");
     return;
   }
 
-  activeSource = sourceIndex;
-  const thisSource = activeSource;
-  const base = engineSources[thisSource];
-  const version = base.includes("19.0.1") ? "19.0.1" : "19.0.2";
-  postMessage("TF_STOCKFISH_LOADING:" + version + ":" + (thisSource + 1) + "/" + engineSources.length);
+  const attempt = currentAttempt;
+  const source = ENGINE_SOURCES[attempt];
+  postMessage("TF_STOCKFISH_LOADING:" + source.version + ":" + (attempt + 1) + "/" + ENGINE_SOURCES.length);
 
-  self.Module = {
+  Module = {
     locateFile: function (path) {
-      return new URL(path, base).href;
+      return new URL(path, source.base).href;
     },
     onRuntimeInitialized: function () {
-      if (activeSource !== thisSource || engineReady || engineFailed) return;
-      clearAttemptTimer();
-      engineReady = true;
+      if (attempt !== currentAttempt || ready || failed) return;
+      clearLoadTimer();
+      ready = true;
       postMessage("TF_STOCKFISH_RUNTIME_READY");
     },
-    onAbort: function (reasonText) {
-      if (activeSource !== thisSource || engineReady || engineFailed) return;
-      loadNextSource("WebAssembly konnte nicht initialisiert werden: " + String(reasonText || "unbekannter Fehler"));
+    onAbort: function (reason) {
+      if (attempt !== currentAttempt || ready || failed) return;
+      failOrRetry("Stockfish " + source.version + " WebAssembly-Fehler: " + String(reason || "unbekannter Fehler"));
     }
   };
+  self.Module = Module;
 
-  attemptTimer = setTimeout(function () {
-    if (!engineReady && !engineFailed && activeSource === thisSource) {
-      loadNextSource("Zeitüberschreitung beim Laden von Stockfish " + version + ".");
+  loadTimer = setTimeout(function () {
+    if (!ready && !failed && attempt === currentAttempt) {
+      failOrRetry("Zeitüberschreitung beim Initialisieren von Stockfish " + source.version);
     }
-  }, 25000);
+  }, 30000);
 
   try {
-    importScripts(base + "stockfish-19-lite-single.js");
+    importScripts(source.base + "stockfish-19-lite-single.js");
   } catch (error) {
-    if (activeSource === thisSource && !engineReady) {
-      loadNextSource("Stockfish " + version + ": " + String(error));
+    if (attempt === currentAttempt && !ready) {
+      failOrRetry("Stockfish " + source.version + " JavaScript-Datei: " + String(error));
     }
   }
 }
 
 self.onerror = function (message, source, line, column, error) {
-  if (!engineReady && !engineFailed) {
-    loadNextSource(String(error || message || "Unbekannter Ladefehler"));
+  if (!ready && !failed) {
+    failOrRetry(error || message || "Unbekannter Worker-Fehler");
     return true;
   }
-  if (!engineFailed) {
-    engineFailed = true;
+  if (!failed) {
+    failed = true;
     postMessage("TF_STOCKFISH_RUNTIME_ERROR:" + String(error || message || "Unbekannter Engine-Fehler"));
   }
   return true;
 };
 
-loadNextSource();
+loadNext();
