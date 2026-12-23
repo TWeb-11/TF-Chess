@@ -2,15 +2,15 @@
 
 /*
  * Stockfish.js 19 lite, single-threaded build.
- * npm distributes the browser engine in /bin/. The page talks UCI to this
- * same-origin wrapper; this wrapper imports the engine and waits for the
- * Emscripten runtime callback before announcing readiness.
+ * The official npm package places both files in its package root:
+ * stockfish-19-lite-single.js and stockfish-19-lite-single.wasm.
  */
 const engineSources = [
-  "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/",
-  "https://unpkg.com/stockfish@19.0.2/bin/",
-  "https://fastly.jsdelivr.net/npm/stockfish@19.0.2/bin/",
-  "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/"
+  "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/",
+  "https://unpkg.com/stockfish@19.0.2/",
+  "https://fastly.jsdelivr.net/npm/stockfish@19.0.2/",
+  "https://cdn.jsdelivr.net/npm/stockfish@19.0.1/",
+  "https://unpkg.com/stockfish@19.0.1/"
 ];
 
 let sourceIndex = -1;
@@ -30,9 +30,7 @@ function loadNextSource(reason) {
   if (engineReady || engineFailed) return;
   clearAttemptTimer();
 
-  if (reason) {
-    postMessage("TF_STOCKFISH_SOURCE_ERROR:" + reason);
-  }
+  if (reason) postMessage("TF_STOCKFISH_SOURCE_ERROR:" + reason);
 
   sourceIndex += 1;
   if (sourceIndex >= engineSources.length) {
@@ -59,7 +57,7 @@ function loadNextSource(reason) {
     },
     onAbort: function (reasonText) {
       if (activeSource !== thisSource || engineReady || engineFailed) return;
-      loadNextSource("WebAssembly-Initialisierung fehlgeschlagen: " + String(reasonText || "unbekannter Fehler"));
+      loadNextSource("WebAssembly konnte nicht initialisiert werden: " + String(reasonText || "unbekannter Fehler"));
     }
   };
 
@@ -67,7 +65,7 @@ function loadNextSource(reason) {
     if (!engineReady && !engineFailed && activeSource === thisSource) {
       loadNextSource("Zeitüberschreitung beim Laden von Stockfish " + version + ".");
     }
-  }, 18000);
+  }, 25000);
 
   try {
     importScripts(base + "stockfish-19-lite-single.js");
