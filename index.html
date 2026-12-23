@@ -116,10 +116,10 @@ const parts=line.split(":");
 $("analysisState").textContent="Stockfish "+(parts[1]||"19")+" wird geladen · Quelle "+(parts[2]||"")+" …";
 return
 }
-if(line==="TF_STOCKFISH_RUNTIME_READY"){
+if(line==="TF_STOCKFISH_SCRIPT_READY"){
 if(runtimeReady)return;
 runtimeReady=true;
-$("analysisState").textContent="Stockfish 19 bereit · UCI wird initialisiert …";
+$("analysisState").textContent="Stockfish 19 geladen · Engine wird initialisiert …";
 analysisWorker.postMessage("uci");
 return
 }
